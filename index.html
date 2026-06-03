@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>doList - NVIDIA Technical Task Manager</title>
+  <meta name="description" content="An engineering-grade desktop To-Do list manager that runs in the background of Windows 10 with custom transparent click-through HUD alerts, cron recurring task scheduler, and NVIDIA design aesthetics.">
+  <link rel="stylesheet" href="style.css">
+  <!-- Outfit Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- NVIDIA-themed Custom Title Bar (Dark Utility Canvas) -->
+  <header class="title-bar">
+    <div class="title-bar-drag">
+      <img src="icon.png" class="title-bar-icon" alt="NVIDIA doList Logo">
+      <span class="title-bar-text">NVIDIA doList</span>
+    </div>
+    <div class="title-bar-controls">
+      <button id="btn-minimize" class="control-btn" aria-label="Minimize Window">&mdash;</button>
+      <button id="btn-close" class="control-btn close-btn" aria-label="Hide to Tray">&times;</button>
+    </div>
+  </header>
+
+  <!-- Main Grid Container -->
+  <main class="app-container">
+    
+    <!-- Left Panel (List & Stats) -->
+    <div class="left-panel">
+      <!-- Hero / Status Section (White Canvas Mode) -->
+      <section class="welcome-section">
+        <div class="welcome-header">
+          <h1 id="welcome-title">TECHNICAL OPERATIONS</h1>
+          <button id="btn-settings-toggle" class="settings-btn" aria-label="Open Settings">
+            <!-- Sharp technical Gear SVG -->
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+        <p id="current-date" class="date-text">WEDNESDAY, JUNE 3</p>
+        
+        <!-- Stats progress bar -->
+        <div class="stats-bar">
+          <div class="stats-text" id="stats-progress-text">0 OF 0 JOBS ACTIVE</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="stats-progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Navigation / Segmented Filters -->
+      <nav class="filter-nav" aria-label="Task Filters">
+        <button class="filter-chip active" id="filter-all" data-filter="all">ALL</button>
+        <button class="filter-chip" id="filter-active" data-filter="active">ACTIVE</button>
+        <button class="filter-chip" id="filter-completed" data-filter="completed">COMPLETED</button>
+        <button class="filter-chip" id="filter-high" data-filter="high">HIGH PRIORITY</button>
+        <button class="filter-chip" id="filter-due" data-filter="due">DUE TODAY</button>
+      </nav>
+
+      <!-- Task List Area -->
+      <section class="task-list-section">
+        <div id="no-tasks-state" class="empty-state">
+          <div class="empty-icon">✓</div>
+          <p class="empty-text-main">No tasks active</p>
+          <p class="empty-text-sub">System idle. Create a new task configuration below.</p>
+        </div>
+        <ul id="task-list" class="task-list" aria-label="To-Do Items">
+          <!-- Rendered dynamically -->
+        </ul>
+      </section>
+    </div>
+
+    <!-- Right Panel (Create / Edit Form Panel) -->
+    <div class="right-panel">
+      <section class="input-section">
+        <h2 class="form-title" id="form-panel-title">CREATE TASK WORKLOAD</h2>
+        <form id="task-form" class="task-form">
+          <!-- Title Group -->
+          <div class="form-group">
+            <label class="form-label" for="task-input">Task Title</label>
+            <input type="text" id="task-input" placeholder="Enter task title..." required autocomplete="off">
+          </div>
+          
+          <!-- Description Group -->
+          <div class="form-group">
+            <label class="form-label" for="input-desc">Description</label>
+            <input type="text" id="input-desc" placeholder="Task details (optional)..." autocomplete="off">
+          </div>
+
+          <!-- Resource Link Group -->
+          <div class="form-group">
+            <label class="form-label" for="input-resource">Resource Link</label>
+            <input type="text" id="input-resource" placeholder="URL or local file path (optional)..." autocomplete="off">
+          </div>
+
+          <!-- Selectors Grid (Split Row) -->
+          <div class="form-row-split">
+            <div class="form-group">
+              <label class="form-label" for="select-priority">Priority</label>
+              <div class="select-wrapper">
+                <select id="select-priority" class="form-select">
+                  <option value="low">LOW</option>
+                  <option value="medium" selected>MEDIUM</option>
+                  <option value="high">HIGH</option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="select-repeat">Recurrence</label>
+              <div class="select-wrapper">
+                <select id="select-repeat" class="form-select">
+                  <option value="none" selected>DO NOT REPEAT</option>
+                  <option value="daily">REPEAT DAILY</option>
+                  <option value="weekdays">REPEAT WEEKDAYS</option>
+                  <option value="weekly">REPEAT WEEKLY</option>
+                  <option value="monthly">REPEAT MONTHLY</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Date/Time Picker Group (Single Run) -->
+          <div id="date-input-container" class="form-date-stack">
+            <div class="form-group">
+              <label class="form-label" for="input-start-time">Start Time</label>
+              <input type="datetime-local" id="input-start-time" class="form-date">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="input-deadline">Deadline</label>
+              <input type="datetime-local" id="input-deadline" class="form-date">
+            </div>
+          </div>
+
+          <!-- Date/Time Picker Group (Repeat Recurrence) -->
+          <div id="repeat-time-container" class="form-date-stack" style="display: none;">
+            <div class="form-group">
+              <label class="form-label" for="input-repeat-time">Repeat Start Time</label>
+              <input type="time" id="input-repeat-time" class="form-date">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="input-repeat-deadline">Repeat Deadline</label>
+              <input type="time" id="input-repeat-deadline" class="form-date">
+            </div>
+          </div>
+
+          <!-- Action Buttons Row -->
+          <div class="form-actions-row">
+            <button type="button" id="btn-cancel-edit" class="cancel-edit-btn" style="display: none;" aria-label="Cancel Edit">
+              CANCEL
+            </button>
+            <button type="submit" id="btn-add-task" class="submit-btn" aria-label="Submit Task">
+              <svg id="add-btn-icon" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span id="btn-submit-text">CREATE TASK</span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- Settings Panel (Modal Overlay) -->
+  <section id="settings-modal" class="modal" aria-hidden="true">
+    <div class="modal-overlay" id="settings-overlay"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>App Configuration</h2>
+        <button id="btn-settings-close" class="modal-close" aria-label="Close Settings">&times;</button>
+      </div>
+      
+      <div class="modal-body">
+        <!-- Auto start -->
+        <div class="settings-item">
+          <div class="settings-item-info">
+            <label for="toggle-auto-start" class="settings-label">Start with Windows</label>
+            <p class="settings-description">Automatically run doList in the background when the system boots.</p>
+          </div>
+          <div class="switch-container">
+            <input type="checkbox" id="toggle-auto-start" class="switch-input">
+            <label for="toggle-auto-start" class="switch-label" aria-hidden="true"></label>
+          </div>
+        </div>
+
+        <!-- HUD Toggle -->
+        <div class="settings-item">
+          <div class="settings-item-info">
+            <label for="toggle-hud" class="settings-label">Enable Desktop HUD Widget</label>
+            <p class="settings-description">Show a persistent click-through status widget for your active task in the top-right corner.</p>
+          </div>
+          <div class="switch-container">
+            <input type="checkbox" id="toggle-hud" class="switch-input">
+            <label for="toggle-hud" class="switch-label" aria-hidden="true"></label>
+          </div>
+        </div>
+
+        <!-- Voice Alerts Toggle -->
+        <div class="settings-item">
+          <div class="settings-item-info">
+            <label for="toggle-voice-alerts" class="settings-label">Cybernetic Voice Alerts</label>
+            <p class="settings-description">Speak task titles using a synthetic computer voice when alerts trigger.</p>
+          </div>
+          <div class="switch-container">
+            <input type="checkbox" id="toggle-voice-alerts" class="switch-input">
+            <label for="toggle-voice-alerts" class="switch-label" aria-hidden="true"></label>
+          </div>
+        </div>
+
+        <!-- Hotkeys -->
+        <div class="settings-item">
+          <div class="settings-item-info">
+            <span class="settings-label">Global HUD Hotkey</span>
+            <p class="settings-description">Toggle the window overlay on top of any current active workflow.</p>
+          </div>
+          <div class="hotkey-badge">Ctrl + Alt + T</div>
+        </div>
+
+        <!-- Info Box -->
+        <div class="settings-item instruction-box">
+          <span class="settings-label">Overlay & Alert System</span>
+          <p class="settings-description">When alerts fire, a non-focused, click-through overlay pops up silently at the bottom-right of your screen, letting you continue typing and working.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Particles Canvas for Cyber Burst Effects -->
+  <canvas id="particles-canvas" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999;"></canvas>
+
+  <!-- Scripts -->
+  <script src="renderer.js"></script>
+</body>
+</html>

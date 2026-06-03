@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>doList Desktop HUD</title>
+  <!-- Outfit Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #76b900;
+      --bg-hud: rgba(0, 0, 0, 0.88);
+      --border-color: #5e5e5e;
+      --text-main: #ffffff;
+      --text-mute: #898989;
+      --danger: #ff3333;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background-color: transparent;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100vw;
+      height: 100vh;
+      user-select: none;
+    }
+
+    /* HUD card widget */
+    .hud-card {
+      background-color: var(--bg-hud);
+      border: 1px solid var(--border-color);
+      width: calc(100% - 8px);
+      height: calc(100% - 8px);
+      border-radius: 2px;
+      padding: 6px 10px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    /* Interactive state glow */
+    .hud-card.interactive {
+      border-color: var(--primary);
+      box-shadow: 0 0 12px rgba(118, 185, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-card.interactive.danger-alert {
+      border-color: var(--danger);
+      box-shadow: 0 0 12px rgba(255, 51, 51, 0.4), 0 4px 16px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Signature Green Corner Square */
+    .corner-square {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 6px;
+      height: 6px;
+      background-color: var(--primary);
+    }
+    
+    .hud-card.interactive.danger-alert .corner-square {
+      background-color: var(--danger);
+    }
+
+    .hud-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 2px;
+      margin-bottom: 2px;
+    }
+
+    .hud-header {
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--primary);
+    }
+    
+    .hud-card.interactive.danger-alert .hud-header {
+      color: var(--danger);
+    }
+
+    .override-label {
+      font-size: 7px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: none;
+      animation: flash 1s infinite alternate;
+    }
+    
+    .hud-card.interactive.danger-alert .override-label {
+      color: var(--danger);
+    }
+
+    .hud-card.interactive .override-label {
+      display: inline;
+    }
+
+    /* Tasks list container */
+    .active-tasks-container {
+      flex: 1;
+      overflow-y: auto;
+      margin: 2px 0;
+    }
+
+    /* Custom scrollbar for high-tech look */
+    .active-tasks-container::-webkit-scrollbar {
+      width: 2px;
+    }
+    .active-tasks-container::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .active-tasks-container::-webkit-scrollbar-thumb {
+      background: var(--primary);
+    }
+
+    .hud-tasks-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .hud-task-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 25px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 0 2px;
+    }
+    
+    .hud-task-row:last-child {
+      border-bottom: none;
+    }
+
+    .hud-task-row.idle-row {
+      justify-content: space-between;
+      color: var(--text-mute);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      height: 25px;
+    }
+
+    .task-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      flex: 1;
+      margin-right: 8px;
+    }
+
+    .hud-row-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-timer {
+      font-family: monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .hud-timer.overdue {
+      color: var(--danger) !important;
+      animation: flash 0.8s infinite alternate;
+    }
+
+    .hud-timer.paused {
+      color: var(--text-mute) !important;
+    }
+
+    /* Interactive HUD control buttons */
+    .hud-controls {
+      display: none;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .hud-card.interactive .hud-controls {
+      display: flex;
+    }
+
+    .hud-btn {
+      background: #000000;
+      border: 1px solid #444444;
+      color: #cccccc;
+      font-size: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 15px;
+      height: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 2px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .hud-btn.paused-btn {
+      color: var(--text-mute);
+    }
+    
+    .hud-btn.active-btn {
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Oscilloscope container */
+    .hud-diagnostics {
+      margin-top: 2px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 2px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .telemetry-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 6px;
+      color: var(--text-mute);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .telemetry-cpu { color: var(--primary); }
+    .telemetry-ram { color: #00bcd4; }
+
+    #oscilloscope {
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 1px;
+      width: 100%;
+      height: 22px;
+      display: block;
+    }
+
+    @keyframes flash {
+      from { opacity: 0.3; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hud-card" id="hud-card">
+    <div class="corner-square"></div>
+    
+    <div class="hud-top-row">
+      <div class="hud-header">// SYSTEM CORES</div>
+      <div class="override-label" id="override-label">Override Active</div>
+    </div>
+
+    <!-- Active Tasks Stack Wrapper -->
+    <div class="active-tasks-container">
+      <ul class="hud-tasks-list" id="hud-tasks-list">
+        <li class="hud-task-row idle-row">
+          <span class="task-title">SYSTEM IDLE</span>
+          <span class="hud-timer paused">00:00:00</span>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Live hardware stats monitoring (oscilloscope) -->
+    <div class="hud-diagnostics">
+      <div class="telemetry-labels">
+        <span>TELEMETRY: <span class="telemetry-cpu" id="cpu-lbl">CPU 0%</span> | <span class="telemetry-ram" id="ram-lbl">RAM 0%</span></span>
+        <span>Grid: 100ms</span>
+      </div>
+      <canvas id="oscilloscope" width="260" height="22"></canvas>
+    </div>
+  </div>
+
+  <script src="hud.js"></script>
+</body>
+</html>
